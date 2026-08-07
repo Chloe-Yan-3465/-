@@ -1,68 +1,104 @@
-<!DOCTYPE html>
-<html lang="zh">
+<!doctype html>
+<html lang="zh-CN">
 
 <head>
-    <meta charset="UTF-8">
-    <title>登录</title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>登录 - 🌸 应知时花期预测软件</title>
     <style>
-        body {
-            font-family: "Segoe UI";
-            background: linear-gradient(to right, #89f7fe, #66a6ff);
-            text-align: center;
-            padding: 120px;
+        :root {
+            --page-start: #89f7fe;
+            --page-end: #66a6ff;
+            --panel: white;
+            --heading: #333;
+            --secondary-heading: #555;
+            --muted: #888;
+            --action: #4facfe;
+            --action-hover: #3694f7;
+            --action-text: white;
+            --panel-shadow: rgba(0, 0, 0, 0.15);
         }
 
-        .card {
-            background: white;
-            padding: 50px;
-            border-radius: 20px;
+        body {
+            padding: 120px;
+            background: linear-gradient(to right, var(--page-start), var(--page-end));
+            font-family: "Segoe UI", sans-serif;
+            text-align: center;
+        }
+
+        .login-panel {
             width: 400px;
             margin: auto;
-            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.15);
+            padding: 50px;
+            border-radius: 20px;
+            background: var(--panel);
+            box-shadow: 0 15px 40px var(--panel-shadow);
         }
 
-        input,
-        button {
+        .app-title {
+            margin: 0;
+            color: var(--heading);
+            font-size: 30px;
+            font-weight: 700;
+        }
+
+        .login-heading {
+            margin-top: 0;
+            color: var(--secondary-heading);
+        }
+
+        .login-input,
+        .login-button {
+            box-sizing: border-box;
             width: 100%;
-            padding: 14px;
             margin-top: 20px;
+            padding: 14px;
             border-radius: 10px;
             font-size: 16px;
         }
 
-        button {
-            background: #4facfe;
-            color: white;
-            border: none;
+        .login-button {
+            border: 0;
+            background: var(--action);
+            color: var(--action-text);
             cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .login-button:hover {
+            background: var(--action-hover);
         }
     </style>
 </head>
 
 <body>
+    <main class="login-panel">
+        <h1 class="app-title">🌸 应知时花期预测软件</h1>
+        <h2 class="login-heading">🔐 用户登录</h2>
 
-    <div class="card">
-        <h2>🔐 用户登录</h2>
-        <input type="text" id="userid" placeholder="请输入用户ID">
-        <button onclick="login()">进入系统</button>
-    </div>
+        <form id="login-form">
+            <input class="login-input" id="userid" name="userid" type="text" placeholder="请输入用户ID">
+            <button class="login-button" type="submit">进入系统</button>
+        </form>
+    </main>
 
     <script>
-        function login() {
-            const userId = document.getElementById("userid").value;
+        const loginForm = document.querySelector("#login-form");
+        const userIdInput = document.querySelector("#userid");
+
+        loginForm.addEventListener("submit", (event) => {
+            event.preventDefault();
+            const userId = userIdInput.value;
+
             if (!userId) {
-                alert("请输入用户ID");
+                window.alert("请输入用户ID");
                 return;
             }
 
-            // 简单存储
             localStorage.setItem("userId", userId);
-
-            // 跳转
-            window.location.href = "/index.html";
-        }
+            window.location.assign("/index.html");
+        });
     </script>
-
 </body>
 
 </html>
