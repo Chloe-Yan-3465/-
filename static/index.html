@@ -1,92 +1,104 @@
-<!DOCTYPE html>
-<html lang="zh">
+<!doctype html>
+<html lang="zh-CN">
 
 <head>
-    <meta charset="UTF-8">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>花期预测</title>
     <style>
+        :root {
+            --page-start: #fceabb;
+            --page-end: #f8b500;
+            --surface: white;
+            --sub-surface: #fafafa;
+            --action: #ff7e5f;
+            --spinner-track: #eee;
+            --spinner-head: #1f1e1e;
+            --card-shadow: rgba(0, 0, 0, 0.15);
+        }
+
         body {
-            font-family: "Segoe UI";
-            background: linear-gradient(to right, #fceabb, #f8b500);
             padding: 60px;
+            background: linear-gradient(to right, var(--page-start), var(--page-end));
+            font-family: "Segoe UI";
             font-size: 18px;
         }
 
-        .container {
+        .workspace {
             display: flex;
-            justify-content: center;
             align-items: flex-start;
+            justify-content: center;
             gap: 40px;
         }
 
-        .card {
-            background: white;
+        .prediction-form {
+            width: 500px;
             padding: 40px;
             border-radius: 20px;
-            width: 500px;
-            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.15);
+            background: var(--surface);
+            box-shadow: 0 15px 40px var(--card-shadow);
         }
 
-        .right-panel {
+        .output-column {
             display: flex;
+            width: 520px;
             flex-direction: column;
             gap: 30px;
-            width: 520px;
         }
 
-        .image-card {
-            background: white;
-            padding: 15px;
+        .flower-preview,
+        .prediction-output {
             border-radius: 20px;
-            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+            background: var(--surface);
+            box-shadow: 0 10px 25px var(--card-shadow);
         }
 
-        .image-card img {
+        .flower-preview {
+            padding: 15px;
+        }
+
+        .flower-preview img {
             width: 100%;
-            border-radius: 15px;
             margin-top: 10px;
+            border-radius: 15px;
         }
 
-        .result-card {
-            background: white;
+        .prediction-output {
             padding: 20px;
-            border-radius: 20px;
-            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
         }
 
-        .image-card h3,
-        .result-card h3 {
-            margin: 0 0 10px 0;
+        .flower-preview h3,
+        .prediction-output h3 {
+            margin: 0 0 10px;
         }
 
-        /* 三个子卡片 */
-        .sub-box {
-            background: #fafafa;
-            border-radius: 12px;
-            padding: 15px;
+        .result-section {
             margin-top: 15px;
+            padding: 15px;
+            border-radius: 12px;
+            background: var(--sub-surface);
             text-align: left;
         }
 
-        .sub-title {
-            font-weight: bold;
+        .result-title {
             margin-bottom: 8px;
+            font-weight: bold;
         }
 
         select,
         input,
         button {
             width: 100%;
-            padding: 14px;
             margin-top: 18px;
+            padding: 14px;
             border-radius: 10px;
             font-size: 16px;
         }
 
         button {
-            background: #ff7e5f;
-            color: white;
             border: none;
+            background: var(--action);
+            color: white;
             cursor: pointer;
             font-size: 18px;
         }
@@ -94,15 +106,19 @@
         .spinner {
             width: 50px;
             height: 50px;
-            border: 5px solid #eee;
-            border-top: 5px solid #1f1e1e;
+            margin: 20px auto;
+            border: 5px solid var(--spinner-track);
+            border-top-color: var(--spinner-head);
             border-radius: 50%;
             animation: spin 1s linear infinite;
-            margin: 20px auto;
+        }
+
+        .loading-message {
+            text-align: center;
         }
 
         @keyframes spin {
-            100% {
+            to {
                 transform: rotate(360deg);
             }
         }
@@ -110,15 +126,12 @@
 </head>
 
 <body>
-
-    <div class="container">
-
-        <!-- 左侧 -->
-        <div class="card">
+    <main class="workspace">
+        <form class="prediction-form" id="prediction-form">
             <h2>🌸 应知时花期预测软件</h2>
 
-            <label>🌸 花卉类型</label>
-            <select id="flower">
+            <label for="flower">🌸 花卉类型</label>
+            <select id="flower" name="flower">
                 <option>樱花</option>
                 <option>桃花</option>
                 <option>梨花</option>
@@ -131,23 +144,23 @@
                 <option>梅花</option>
             </select>
 
-            <label>🌡️ 平均温度（℃）</label>
-            <input id="temp" type="number" placeholder="例如：18">
+            <label for="temp">🌡️ 平均温度（℃）</label>
+            <input id="temp" name="temp" type="number" placeholder="例如：18">
 
-            <label>☀️ 日均光照（小时）</label>
-            <input id="sun" type="number" placeholder="例如：6">
+            <label for="sun">☀️ 日均光照（小时）</label>
+            <input id="sun" name="sun" type="number" placeholder="例如：6">
 
-            <label>📍 省份</label>
-            <select id="province"></select>
+            <label for="province">📍 省份</label>
+            <select id="province" name="province"></select>
 
-            <label>🏙️ 城市</label>
-            <select id="city"></select>
+            <label for="city">🏙️ 城市</label>
+            <select id="city" name="city"></select>
 
-            <label>📌 区 / 县</label>
-            <select id="district"></select>
+            <label for="district">📌 区 / 县</label>
+            <select id="district" name="district"></select>
 
-            <label>📅 计划赏花时间</label>
-            <select id="month">
+            <label for="month">📅 计划赏花时间</label>
+            <select id="month" name="month">
                 <option value="1">1月</option>
                 <option value="2">2月</option>
                 <option value="3">3月</option>
@@ -162,162 +175,159 @@
                 <option value="12">12月</option>
             </select>
 
-            <button onclick="predict()">开始预测</button>
-        </div>
+            <button type="submit">开始预测</button>
+        </form>
 
-        <!-- 右侧 -->
-        <div class="right-panel">
-
-            <!-- 图片 -->
-            <div class="image-card">
+        <section class="output-column">
+            <article class="flower-preview">
                 <h3>🌼 花卉展示</h3>
-                <img id="flowerImg" src="" alt="花卉图片">
-            </div>
+                <img id="flower-image" src="" alt="花卉图片">
+            </article>
 
-            <!-- AI结果 -->
-            <div class="result-card">
+            <article class="prediction-output">
                 <h3>🤖 应知时模型预测结果</h3>
 
-                <div id="loading" style="display:none;">
+                <div id="loading" hidden>
                     <div class="spinner"></div>
-                    <p style="text-align:center;">正在预测花期...</p>
+                    <p class="loading-message">正在预测花期...</p>
                 </div>
 
-                <!-- 三个输出框 -->
-                <div id="result-box" style="display:none;">
-                    <div class="sub-box">
-                        <div class="sub-title">🌸 花期</div>
-                        <div id="res1"></div>
-                    </div>
+                <div id="result" hidden>
+                    <section class="result-section">
+                        <div class="result-title">🌸 花期</div>
+                        <div id="flowering-period"></div>
+                    </section>
 
-                    <div class="sub-box">
-                        <div class="sub-title">📍 推荐景点</div>
-                        <div id="res2"></div>
-                    </div>
+                    <section class="result-section">
+                        <div class="result-title">📍 推荐景点</div>
+                        <div id="recommended-places"></div>
+                    </section>
 
-                    <div class="sub-box">
-                        <div class="sub-title">🚄 交通建议</div>
-                        <div id="res3"></div>
-                    </div>
+                    <section class="result-section">
+                        <div class="result-title">🚄 交通建议</div>
+                        <div id="travel-advice"></div>
+                    </section>
                 </div>
-            </div>
-
-        </div>
-
-    </div>
+            </article>
+        </section>
+    </main>
 
     <script>
-        let regionData = {};
-
-        window.onload = function () {
-            const user = localStorage.getItem("userId");
-            if (!user) {
-                window.location.href = "login.html";
-            }
+        const page = {
+            form: document.querySelector("#prediction-form"),
+            flower: document.querySelector("#flower"),
+            temperature: document.querySelector("#temp"),
+            sunshine: document.querySelector("#sun"),
+            province: document.querySelector("#province"),
+            city: document.querySelector("#city"),
+            district: document.querySelector("#district"),
+            month: document.querySelector("#month"),
+            loading: document.querySelector("#loading"),
+            result: document.querySelector("#result"),
+            period: document.querySelector("#flowering-period"),
+            places: document.querySelector("#recommended-places"),
+            travel: document.querySelector("#travel-advice"),
+            image: document.querySelector("#flower-image")
         };
 
-        async function predict() {
-            const flower = document.getElementById("flower").value;
-            const temp = document.getElementById("temp").value;
-            const sun = document.getElementById("sun").value;
+        const flowerImageNames = new Map([
+            ["牡丹", "牡丹花1.jpg"]
+        ]);
 
-            const province = document.getElementById("province").value;
-            const city = document.getElementById("city").value;
-            const district = document.getElementById("district").value;
-            const month = document.getElementById("month").value;
+        let regions = {};
 
-            const location = province + "-" + city + "-" + district;
+        function replaceOptions(select, values) {
+            select.replaceChildren(...values.map((value) => new Option(value, value)));
+        }
 
-            const loading = document.getElementById("loading");
-            const box = document.getElementById("result-box");
+        function selectedLocation() {
+            return [page.province.value, page.city.value, page.district.value].join("-");
+        }
 
-            loading.style.display = "block";
-            box.style.display = "none";
+        function syncDistricts() {
+            const districts = regions[page.province.value][page.city.value];
+            replaceOptions(page.district, districts);
+        }
+
+        function syncCities() {
+            const cities = Object.keys(regions[page.province.value]);
+            replaceOptions(page.city, cities);
+            syncDistricts();
+        }
+
+        async function loadRegions() {
+            const response = await fetch("/static/region_data.json");
+            regions = await response.json();
+            replaceOptions(page.province, Object.keys(regions));
+            syncCities();
+        }
+
+        function requestBody() {
+            return {
+                flower: page.flower.value,
+                location: selectedLocation(),
+                month: page.month.value,
+                temp: page.temperature.value,
+                sun: page.sunshine.value
+            };
+        }
+
+        function showPrediction(text) {
+            const lines = text.split("\n");
+            page.period.innerText = lines[0] || "";
+            page.places.innerText = lines[1] || "";
+            page.travel.innerText = lines[2] || "";
+            page.result.hidden = false;
+        }
+
+        function showRequestFailure() {
+            page.period.innerText = "请求失败";
+            page.places.innerText = "";
+            page.travel.innerText = "";
+            page.result.hidden = false;
+        }
+
+        function updateFlowerImage() {
+            const flower = page.flower.value;
+            const filename = flowerImageNames.get(flower) || `${flower}1.jpg`;
+            page.image.src = `/image/${filename}`;
+        }
+
+        async function submitPrediction(event) {
+            event.preventDefault();
+            page.loading.hidden = false;
+            page.result.hidden = true;
 
             try {
-                const response = await fetch("http://127.0.0.1:5000/predict", {
+                const response = await fetch("/predict", {
                     method: "POST",
-                    headers: {
-                        "Content-Type": "application/json"
-                    },
-                    body: JSON.stringify({
-                        flower,
-                        location,
-                        month,
-                        temp,
-                        sun
-                    })
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(requestBody())
                 });
-
                 const data = await response.json();
-
-                // ✅ 拆分三行
-                const lines = data.result.split("\n");
-
-                document.getElementById("res1").innerText = lines[0] || "";
-                document.getElementById("res2").innerText = lines[1] || "";
-                document.getElementById("res3").innerText = lines[2] || "";
-
-                box.style.display = "block";
-
-                // 图片路径
-                document.getElementById("flowerImg").src =
-                    "/image/" + flower + "1.jpg";
-
+                showPrediction(data.result);
+                updateFlowerImage();
             } catch (error) {
-                document.getElementById("res1").innerText = "请求失败";
-                box.style.display = "block";
+                showRequestFailure();
+            } finally {
+                page.loading.hidden = true;
+            }
+        }
+
+        async function initializePage() {
+            if (!localStorage.getItem("userId")) {
+                window.location.assign("/");
+                return;
             }
 
-            loading.style.display = "none";
+            await loadRegions();
+            page.province.addEventListener("change", syncCities);
+            page.city.addEventListener("change", syncDistricts);
+            page.form.addEventListener("submit", submitPrediction);
         }
 
-        async function initRegion() {
-            const response = await fetch("static/region_data.json");
-            regionData = await response.json();
-
-            const province = document.getElementById("province");
-
-            for (let p in regionData) {
-                province.add(new Option(p, p));
-            }
-
-            updateCity();
-        }
-
-        function updateCity() {
-            const province = document.getElementById("province").value;
-            const city = document.getElementById("city");
-
-            city.innerHTML = "";
-
-            for (let c in regionData[province]) {
-                city.add(new Option(c, c));
-            }
-
-            updateDistrict();
-        }
-
-        function updateDistrict() {
-            const province = document.getElementById("province").value;
-            const city = document.getElementById("city").value;
-            const district = document.getElementById("district");
-
-            district.innerHTML = "";
-
-            regionData[province][city].forEach(d => {
-                district.add(new Option(d, d));
-            });
-        }
-
-        document.addEventListener("DOMContentLoaded", () => {
-            initRegion();
-            document.getElementById("province").addEventListener("change", updateCity);
-            document.getElementById("city").addEventListener("change", updateDistrict);
-        });
-
+        document.addEventListener("DOMContentLoaded", initializePage);
     </script>
-
 </body>
 
 </html>

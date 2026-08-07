@@ -1,75 +1,59 @@
-from flask import Flask, request, jsonify, send_from_directory
-from flask_cors import CORS
-import dashscope
 import os
 import sys
-import webbrowser
 import threading
 import time
+import webbrowser
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, Mapping
 
-# ==============================
-# 关键：兼容 PyInstaller 路径
-# ==============================
-if getattr(sys, 'frozen', False):
-    BASE_DIR = sys._MEIPASS
-else:
-    BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+import dashscope
+from flask import Flask, jsonify, request, send_from_directory
+from flask_cors import CORS
 
-# 静态文件目录（前端）
-STATIC_DIR = os.path.join(BASE_DIR, "static")
 
-app = Flask(__name__, static_folder=STATIC_DIR)
-CORS(app)
+def application_root() -> Path:
+    """Return the resource directory for source and PyInstaller builds."""
+    bundled_root = getattr(sys, "_MEIPASS", None)
+    return Path(bundled_root) if bundled_root else Path(__file__).resolve().parent
 
-# ==============================
-# API KEY
-# ==============================
-dashscope.api_key = os.getenv("DASHSCOPE_API_KEY")
 
-# ==============================
-# 登录页（入口）
-# ==============================
-@app.route("/")
-def login_page():
-    return send_from_directory(STATIC_DIR, "login.html")
+ROOT_DIR = application_root()
+STATIC_DIR = ROOT_DIR / "static"
+IMAGE_DIR = ROOT_DIR / "images"
+MODEL_NAME = "qwen-turbo"
+PREDICTION_YEAR = 2026
 
-# ==============================
-# 主页（预测页面）
-# ==============================
-@app.route("/index.html")
-def index_page():
-    return send_from_directory(STATIC_DIR, "index.html")
 
-# ==============================
-# 图片访问（修复 images）
-# ==============================
-@app.route("/image/<path:filename>")
-def get_image(filename):
-    image_dir = os.path.join(BASE_DIR, "images")  # ✅ 修复这里
-    return send_from_directory(image_dir, filename)
+@dataclass(frozen=True)
+class PredictionInput:
+    flower: Any
+    location: Any
+    month: Any
+    temperature: Any
+    sunshine_hours: Any
 
-# ==============================
-# 预测接口（完全不动你的 prompt）
-# ==============================
-@app.route("/predict", methods=["POST"])
-def predict():
-    data = request.json
-    flower = data.get("flower")
-    location = data.get("location")
-    month = data.get("month")
+    @classmethod
+    def from_json(cls, values: Mapping[str, Any]) -> "PredictionInput":
+        return cls(
+            flower=values.get("flower"),
+            location=values.get("location"),
+            month=values.get("month"),
+            temperature=values.get("temp"),
+            sunshine_hours=values.get("sun"),
+        )
 
-    temp = data.get("temp")
-    sun = data.get("sun")
 
-    prompt = f"""
+def prediction_prompt(item: PredictionInput) -> str:
+    return f"""
 你是一个中国花期预测专家，请结合常识、气候带、历史经验，给出一个合理的花期范围（允许误差）。
 
 输入：
-花卉：{flower}
-地点：{location}
-计划月份：2026年{month}月
-平均温度{temp}摄氏度
-平均日照时间{sun}小时
+花卉：{item.flower}
+地点：{item.location}
+计划月份：{PREDICTION_YEAR}年{item.month}月
+平均温度{item.temperature}摄氏度
+平均日照时间{item.sunshine_hours}小时
 
 请考虑：
 - 联网搜索该月份的气象预测数据
@@ -88,25 +72,55 @@ def predict():
 4.如果用户计划的旅游季节、地点，真的很反时节，比如夏天在南方看腊梅是不合理的事情，那么请你给出“季节不合适，推荐变更赏花计划”等劝谏，简短温和
 """
 
+
+def ask_model(item: PredictionInput) -> str:
     response = dashscope.Generation.call(
-        model="qwen-turbo",
-        prompt=prompt
+        model=MODEL_NAME,
+        prompt=prediction_prompt(item),
     )
+    output = getattr(response, "output", None)
+    text = getattr(output, "text", None)
+    if text is None:
+        raise RuntimeError("模型没有返回可用的预测文本")
+    return text
 
-    result = response.output.text
 
-    return jsonify({"result": result})
+app = Flask(__name__, static_folder=str(STATIC_DIR))
+CORS(app)
+dashscope.api_key = os.getenv("DASHSCOPE_API_KEY")
 
-# ==============================
-# 自动打开浏览器
-# ==============================
-def open_browser():
+
+@app.route("/")
+def login_page():
+    return send_from_directory(STATIC_DIR, "login.html")
+
+
+@app.route("/index.html")
+def index_page():
+    return send_from_directory(STATIC_DIR, "index.html")
+
+
+@app.route("/image/<path:filename>")
+def get_image(filename: str):
+    return send_from_directory(IMAGE_DIR, filename)
+
+
+@app.route("/predict", methods=["POST"])
+def predict():
+    payload = request.get_json(silent=True) or {}
+    prediction_input = PredictionInput.from_json(payload)
+    return jsonify(result=ask_model(prediction_input))
+
+
+def open_browser() -> None:
     time.sleep(1.5)
     webbrowser.open("http://127.0.0.1:5000")
 
-# ==============================
-# 启动
-# ==============================
-if __name__ == "__main__":
-    threading.Thread(target=open_browser).start()
+
+def run_local_server() -> None:
+    threading.Thread(target=open_browser, daemon=True).start()
     app.run(host="127.0.0.1", port=5000)
+
+
+if __name__ == "__main__":
+    run_local_server()
